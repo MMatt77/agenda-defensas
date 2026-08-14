@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agenda de Defensas — TFI</title>
+<style>
+  :root{
+    --ink:#1a1f2b; --muted:#6b7280; --faint:#9aa1ad;
+    --line:#e7e9ee; --bg:#fbfbfc; --card:#ffffff;
+    --accent:#2f5d62; --accent-soft:#e6efef;
+    --mark:#fff2c2; --mark-ink:#7a5c00;
+    --warn:#b45309; --warn-soft:#fdf1e3;
+    --rail:#c9d3d4;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:15px; line-height:1.5;
+  }
+  .num{font-variant-numeric:tabular-nums}
+  .wrap{max-width:940px; margin:0 auto; padding:28px 20px 80px}
+
+  header.top{margin-bottom:20px}
+  .eyebrow{font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); font-weight:600}
+  h1{font-size:26px; line-height:1.15; margin:6px 0 4px; letter-spacing:-.01em}
+  .sub{color:var(--muted); font-size:13.5px}
+  .sub b{color:var(--ink); font-weight:600}
+
+  .toolbar{position:sticky; top:0; z-index:5; background:var(--bg);
+    padding:12px 0 10px; margin-bottom:6px; border-bottom:1px solid var(--line)}
+  .search{position:relative; margin-bottom:10px}
+  .search input{
+    width:100%; padding:11px 14px 11px 38px; border:1px solid var(--line);
+    border-radius:10px; font-size:14.5px; background:var(--card); color:var(--ink);
+    outline:none; transition:border-color .15s,box-shadow .15s;
+  }
+  .search input:focus{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft)}
+  .search svg{position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--faint)}
+  .search .clear{position:absolute; right:8px; top:50%; transform:translateY(-50%);
+    border:0; background:none; color:var(--faint); font-size:18px; cursor:pointer; padding:4px 8px; display:none}
+
+  .chips{display:flex; gap:7px; flex-wrap:wrap; align-items:center}
+  .chip{border:1px solid var(--line); background:var(--card); color:var(--muted);
+    padding:6px 12px; border-radius:999px; font-size:13px; cursor:pointer; white-space:nowrap;
+    transition:all .12s}
+  .chip:hover{border-color:var(--rail); color:var(--ink)}
+  .chip.on{background:var(--accent); border-color:var(--accent); color:#fff}
+  .chip .num{opacity:.7; margin-left:4px; font-size:12px}
+  .spacer{flex:1}
+  .toggle{display:inline-flex; align-items:center; gap:7px; font-size:12.5px; color:var(--muted); cursor:pointer; user-select:none}
+  .toggle input{accent-color:var(--accent); width:15px; height:15px}
+
+  .day{margin-top:26px}
+  .day-head{display:flex; align-items:baseline; gap:10px; margin-bottom:12px; padding-bottom:8px; border-bottom:1px solid var(--line)}
+  .day-name{font-size:16px; font-weight:700}
+  .day-date{color:var(--muted); font-size:13px}
+  .day-count{margin-left:auto; color:var(--faint); font-size:12px}
+
+  .slots{position:relative; padding-left:64px}
+  .slots::before{content:""; position:absolute; left:48px; top:6px; bottom:6px; width:2px; background:var(--rail); border-radius:2px}
+
+  .slot{position:relative; margin-bottom:14px}
+  .time{position:absolute; left:-64px; top:16px; width:52px; text-align:right; font-size:12.5px; font-weight:600; color:var(--accent)}
+  .time small{display:block; font-weight:400; color:var(--faint); font-size:11px}
+  .dot{position:absolute; left:-18px; top:20px; width:11px; height:11px; border-radius:50%; background:#fff; border:2.5px solid var(--accent)}
+
+  .card{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px;
+    transition:box-shadow .15s,border-color .15s}
+  .card:hover{box-shadow:0 2px 14px rgba(20,30,50,.06); border-color:var(--rail)}
+  .card.mine{border-color:#d8b64a; box-shadow:0 0 0 1px #e8cf85 inset}
+
+  .card-head{display:flex; align-items:center; gap:10px; margin-bottom:10px}
+  .grupo{font-size:15px; font-weight:700}
+  .grupo span{font-weight:400; color:var(--faint); font-size:13px}
+  .badge{font-size:11px; padding:2px 9px; border-radius:999px; font-weight:600}
+  .badge.count{background:var(--accent-soft); color:var(--accent)}
+  .badge.warn{background:var(--warn-soft); color:var(--warn)}
+
+  .row{display:grid; grid-template-columns:78px 1fr; gap:10px; padding:4px 0; font-size:13.5px}
+  .row + .row{border-top:1px dashed var(--line)}
+  .k{color:var(--muted); font-size:12px; padding-top:1px; text-transform:uppercase; letter-spacing:.05em}
+  .people{display:flex; flex-wrap:wrap; gap:5px 6px}
+  .person{display:inline-block}
+  .person + .person::before{content:"·"; color:var(--faint); margin-right:6px}
+  .sup{color:var(--muted)}
+  .sup b{color:var(--ink); font-weight:600}
+  mark{background:var(--mark); color:var(--mark-ink); border-radius:3px; padding:0 3px; font-weight:600}
+
+  .empty{display:none; text-align:center; color:var(--muted); padding:60px 20px; font-size:14px}
+  footer{margin-top:40px; color:var(--faint); font-size:11.5px; text-align:center}
+
+  @media (max-width:560px){
+    .wrap{padding:20px 14px 60px}
+    h1{font-size:22px}
+    .slots{padding-left:52px}
+    .slots::before{left:40px}
+    .time{left:-52px; width:44px}
+    .dot{left:-15px}
+    .row{grid-template-columns:1fr; gap:2px}
+    .k{padding-top:6px}
+    .day-count{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">TFI · Comisión evaluadora</div>
+    <h1>Agenda de Defensas</h1>
+    <div class="sub" id="sub"></div>
+  </header>
+
+  <div class="toolbar">
+    <div class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="q" type="search" placeholder="Buscar grupo, docente o estudiante…" autocomplete="off">
+      <button class="clear" id="clear" aria-label="Limpiar">×</button>
+    </div>
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <div id="list"></div>
+  <div class="empty" id="empty">Sin resultados para la búsqueda.</div>
+
+  <footer id="foot"></footer>
+</div>
+
+<script>
+const DATA = {"days": [{"dia": "Martes", "fecha": "18/08", "slots": [{"grupo": "46", "dia": "Martes", "fecha": "18/08", "turno": "18:00–19:00", "titulares": ["Juan Emilio Ruiz Diaz", "Gustavo Echevarria", "Cristian Duarte"], "suplente": "Marina Mattarolo", "integrantes": ["Tamara Caceres Paredes", "Luciano Fernández Gieco"], "sin_tribunal": false}]}, {"dia": "Miércoles", "fecha": "19/08", "slots": [{"grupo": "77", "dia": "Miércoles", "fecha": "19/08", "turno": "11:00–12:00", "titulares": ["Juan Emilio Ruiz Diaz", "Cristian Duarte", "Dario Niro Blanco"], "suplente": "Marina Mattarolo", "integrantes": ["Arguello, Sebastian", "Damiani, Ornella", "Delgado, Facundo", "Montero, Julieta", "Sittoni, Teo"], "sin_tribunal": false}, {"grupo": "7", "dia": "Miércoles", "fecha": "19/08", "turno": "14:00–15:00", "titulares": ["Mariela Gallotti", "Natanael Soberón", "Dario Niro Blanco"], "suplente": "Pablo Pagella", "integrantes": ["Bodor, Maxim", "Krajcir, Lara", "Larrainzar Agustín", "Prado, Eugenia"], "sin_tribunal": false}, {"grupo": "31", "dia": "Miércoles", "fecha": "19/08", "turno": "16:00–17:00", "titulares": ["Pablo Pagella", "Pablo Palmieri", "Juan Gallardo"], "suplente": "Federico Centurión", "integrantes": ["Portillo, Marcos", "Pradel, Micaela", "Ludueña, Julieta", "Nuñez, Joaquina"], "sin_tribunal": false}, {"grupo": "4", "dia": "Miércoles", "fecha": "19/08", "turno": "18:00–19:00", "titulares": ["Mariela Gallotti", "Juan Gallardo", "Federico Centurión"], "suplente": "Marina Mattarolo", "integrantes": ["Acuña Silvia", "Belucci Maria Cecilia", "De Gaetano Jorge", "Di Pilla Mariana", "Williams Cynthia"], "sin_tribunal": false}, {"grupo": "28", "dia": "Miércoles", "fecha": "19/08", "turno": "19:00–20:00", "titulares": [], "suplente": "", "integrantes": ["Marrese, Jazmin", "Rivero, Anabella Belen", "Grillo, Martina", "Sastre, Denise Sheila", "Castro, Camila Jazmin"], "sin_tribunal": true}]}, {"dia": "Jueves", "fecha": "20/08", "slots": [{"grupo": "50", "dia": "Jueves", "fecha": "20/08", "turno": "08:00–09:00", "titulares": ["Juan Emilio Ruiz Diaz", "Cristian Duarte", "Mariela Gallotti"], "suplente": "Marina Mattarolo", "integrantes": ["Castillo, Lucas", "Casas, Ariel", "Carrillo, Tatiana", "Cappuzzello, Thiago", "Arleo, Christian"], "sin_tribunal": false}, {"grupo": "65", "dia": "Jueves", "fecha": "20/08", "turno": "09:00–10:00", "titulares": ["Juan Emilio Ruiz Diaz", "Cristian Duarte", "Mariela Gallotti"], "suplente": "Pablo Gustavo Escaf", "integrantes": ["Altamirano Ana Macarena", "Aravena Natalia Soledad", "Boix Valentina", "Miño Martin"], "sin_tribunal": false}, {"grupo": "59", "dia": "Jueves", "fecha": "20/08", "turno": "10:00–11:00", "titulares": ["Juan Emilio Ruiz Diaz", "Mariela Gallotti", "Cristian Duarte"], "suplente": "Pablo Gustavo Escaf", "integrantes": ["Presmanes, Damian Gabriel", "Unzurrunzaga, Alexis Sebastian", "Ruiz Nieto, Nicolas Agustin"], "sin_tribunal": false}, {"grupo": "58", "dia": "Jueves", "fecha": "20/08", "turno": "11:00–12:00", "titulares": ["Juan Emilio Ruiz Diaz", "Cristian Duarte", "Federico Centurión"], "suplente": "Mariela Gallotti", "integrantes": ["Pérez Carolina", "Milne Facundo", "Gonzalez Jessica", "Rodríguez Veronica", "Oliva Gabriel", "Bar Lucía"], "sin_tribunal": false}, {"grupo": "43", "dia": "Jueves", "fecha": "20/08", "turno": "14:00–15:00", "titulares": ["Juan Emilio Ruiz Diaz", "Mariela Gallotti", "Natanael Soberón"], "suplente": "Federico Centurión", "integrantes": ["Lucas Benik", "Andrea Sanchez", "Georgina Cabrera"], "sin_tribunal": false}, {"grupo": "35", "dia": "Jueves", "fecha": "20/08", "turno": "15:00–16:00", "titulares": ["Juan Emilio Ruiz Diaz", "Mariela Gallotti", "Natanael Soberón"], "suplente": "Federico Centurión", "integrantes": ["Acevedo, Anny", "Dalla Valle, Silvina", "Alderete, Alvaro"], "sin_tribunal": false}, {"grupo": "5", "dia": "Jueves", "fecha": "20/08", "turno": "16:00–17:00", "titulares": ["Juan Emilio Ruiz Diaz", "Mariela Gallotti", "Natanael Soberón"], "suplente": "Federico Centurión", "integrantes": ["Herrera Silvia Micaela", "Noguera Florencia Ailen", "Muñoz Maria Belen", "Ortiz Gonzalo Yoel", "Orsi Pablo"], "sin_tribunal": false}, {"grupo": "37", "dia": "Jueves", "fecha": "20/08", "turno": "17:00–18:00", "titulares": ["Juan Emilio Ruiz Diaz", "Natanael Soberón"], "suplente": "Marina Mattarolo", "integrantes": ["RANGONI, ALBERTO", "RODRIGUEZ, MILAGROS", "MORENO, KAREN", "RITTER LISAZU, DAIANA", "RUSSMAN, DIEGO"], "sin_tribunal": false}, {"grupo": "11", "dia": "Jueves", "fecha": "20/08", "turno": "18:00–19:00", "titulares": ["Juan Emilio Ruiz Diaz", "Marina Mattarolo", "Natanael Soberón"], "suplente": "Pablo Pagella", "integrantes": ["pablo morales", "leandro ricca", "noemi puddini", "nicolas perez verde", "tamara soto"], "sin_tribunal": false}, {"grupo": "27", "dia": "Jueves", "fecha": "20/08", "turno": "19:00–20:00", "titulares": ["Mariela Gallotti", "Pablo Pagella", "Gustavo Echevarria"], "suplente": "Federico Centurión", "integrantes": ["Fernandez Noelia", "Fernandez Florencia", "Fraiese, Diego", "Solomin Nicolas"], "sin_tribunal": false}]}, {"dia": "Viernes", "fecha": "21/08", "slots": [{"grupo": "6", "dia": "Viernes", "fecha": "21/08", "turno": "08:00–09:00", "titulares": ["Juan Emilio Ruiz Diaz", "Mariela Gallotti", "Cristian Duarte"], "suplente": "Marina Mattarolo", "integrantes": ["Jose Castillo", "Dylan Meyer", "Florencia Mansilla", "Martin Frizza", "Ian Manfredi"], "sin_tribunal": false}, {"grupo": "19", "dia": "Viernes", "fecha": "21/08", "turno": "09:00–10:00", "titulares": ["Juan Emilio Ruiz Diaz", "Cristian Duarte", "Pablo Palmieri"], "suplente": "Mariela Gallotti", "integrantes": ["Sara Elizabeth Dominguez Prieto", "Lucia Tesselhoff", "Maria Daniela Marín", "Bianca Antonella Rocco", "Guillermo Dulce"], "sin_tribunal": false}, {"grupo": "45", "dia": "Viernes", "fecha": "21/08", "turno": "10:00–11:00", "titulares": ["Cristian Duarte", "Mariela Gallotti"], "suplente": "", "integrantes": ["Burgos, Melina", "Grisolia, Luz", "Herlein, Gonzalo", "Kubisen, Elias", "Pacheco, Ignacio"], "sin_tribunal": false}, {"grupo": "12", "dia": "Viernes", "fecha": "21/08", "turno": "11:00–12:00", "titulares": ["Cristian Duarte", "Mariela Gallotti"], "suplente": "", "integrantes": ["Arriola veccar, Camila Ayelen", "Baez, Naara Ayelen", "Bohacec, Romina", "Jimenez, Alex", "Taffarel, Julieta"], "sin_tribunal": false}, {"grupo": "42", "dia": "Viernes", "fecha": "21/08", "turno": "14:00–15:00", "titulares": ["Mariela Gallotti", "Pablo Pagella", "Federico Centurión"], "suplente": "Cristian Duarte", "integrantes": ["Biondi, Melisa", "Burgos, Ghianny", "Billalobos, Natalia", "Bustamante, Meyibeth"], "sin_tribunal": false}, {"grupo": "75", "dia": "Viernes", "fecha": "21/08", "turno": "15:00–16:00", "titulares": ["Mariela Gallotti", "Pablo Pagella", "Juan Gallardo"], "suplente": "Federico Centurión", "integrantes": ["Castro Tossi, Ángeles Belén", "Bernardo, Juliana", "Berón, Agustina", "Florio, Belén"], "sin_tribunal": false}, {"grupo": "40", "dia": "Viernes", "fecha": "21/08", "turno": "16:00–17:00", "titulares": ["Mariela Gallotti", "Pablo Pagella", "Juan Gallardo"], "suplente": "Federico Centurión", "integrantes": ["Guzman Juan Manuel", "Portillo Mariela", "Insfrán Gaston Eduardo"], "sin_tribunal": false}, {"grupo": "33", "dia": "Viernes", "fecha": "21/08", "turno": "17:00–18:00", "titulares": ["Mariela Gallotti", "Pablo Palmieri", "Juan Gallardo"], "suplente": "Pablo Pagella", "integrantes": ["Rojas, Lucas", "Garcia Giocolo, Agustín", "Romero, Camila", "Romero, Mirian", "Russo, Rocio Giuliana"], "sin_tribunal": false}, {"grupo": "53", "dia": "Viernes", "fecha": "21/08", "turno": "18:00–19:00", "titulares": ["Mariela Gallotti", "Pablo Palmieri", "Gustavo Echevarria"], "suplente": "Federico Centurión", "integrantes": ["Luna Erneta Alondra", "Maass Maria Paula", "Macia Camila", "Marin Paula Ayelen"], "sin_tribunal": false}, {"grupo": "80", "dia": "Viernes", "fecha": "21/08", "turno": "19:00–20:00", "titulares": ["Federico Centurión"], "suplente": "", "integrantes": ["Ceballos, Agustina", "Espín, Sofía", "Falbo, Johanna", "Fazzari, Ludmila", "Meza, Yanina"], "sin_tribunal": false}]}, {"dia": "Lunes", "fecha": "24/08", "slots": [{"grupo": "29", "dia": "Lunes", "fecha": "24/08", "turno": "08:00–09:00", "titulares": ["Juan Emilio Ruiz Diaz", "Cristian Duarte", "Pablo Gustavo Escaf"], "suplente": "Pablo Palmieri", "integrantes": ["Carreira Griot, Paloma", "Cartasegna, Santino", "Muguelar, Valentina", "Rodriguez, Javier"], "sin_tribunal": false}, {"grupo": "34", "dia": "Lunes", "fecha": "24/08", "turno": "09:00–10:00", "titulares": ["Juan Emilio Ruiz Diaz", "Cristian Duarte", "Pablo Gustavo Escaf"], "suplente": "Pablo Palmieri", "integrantes": ["Cetta, Fausto", "Ibañez, Federico Emiliano", "Olivadese, Micaela Aylen", "Sacco, Maylen Abigail", "Sosa Medina, Romina"], "sin_tribunal": false}, {"grupo": "17", "dia": "Lunes", "fecha": "24/08", "turno": "10:00–11:00", "titulares": ["Juan Emilio Ruiz Diaz", "Cristian Duarte", "Pablo Gustavo Escaf"], "suplente": "", "integrantes": ["altieri, florencia agostina", "arena, maria eugenia", "alvarez, lorena", "eastman, julia helena", "suarez, gabriel antonio"], "sin_tribunal": false}, {"grupo": "1", "dia": "Lunes", "fecha": "24/08", "turno": "11:00–12:00", "titulares": ["Juan Emilio Ruiz Diaz", "Cristian Duarte", "Pablo Gustavo Escaf"], "suplente": "", "integrantes": ["Franco Rodrigo", "Alegre Estefanía", "Castro, Yamila", "Paz, Eliana", "Lopez, Debora"], "sin_tribunal": false}, {"grupo": "38", "dia": "Lunes", "fecha": "24/08", "turno": "14:00–15:00", "titulares": ["Juan Emilio Ruiz Diaz", "Natanael Soberón", "Pablo Pagella"], "suplente": "Cristian Duarte", "integrantes": ["Rosales, Deiker", "Canepa, Alejandra", "Hais, Leila", "Santorufo, Tibor", "Santos,Milagros"], "sin_tribunal": false}, {"grupo": "16", "dia": "Lunes", "fecha": "24/08", "turno": "15:00–16:00", "titulares": ["Juan Emilio Ruiz Diaz", "Natanael Soberón", "Pablo Pagella"], "suplente": "Federico Centurión", "integrantes": ["Caía Celeste Soledad", "Peña Iara camila", "Burgos Martín", "Castro Julieta", "UHRIG Camila Ayelen"], "sin_tribunal": false}, {"grupo": "61", "dia": "Lunes", "fecha": "24/08", "turno": "16:00–17:00", "titulares": ["Natanael Soberón", "Pablo Palmieri", "Juan Gallardo"], "suplente": "Federico Centurión", "integrantes": ["Alessandria Tomás", "Costanzo Louit Mateo", "Derbilli Facundo", "Rodriguez Ferrari Melisa", "Saldaño Juan Máximo"], "sin_tribunal": false}, {"grupo": "74", "dia": "Lunes", "fecha": "24/08", "turno": "17:00–18:00", "titulares": ["Natanael Soberón", "Juan Gallardo", "Gustavo Echevarria"], "suplente": "Marina Mattarolo", "integrantes": ["Ramiro Dominguez", "María Laura Zalazar", "Axel Jair Deus", "Analia Irusta", "Jose Diaz"], "sin_tribunal": false}, {"grupo": "68", "dia": "Lunes", "fecha": "24/08", "turno": "18:00–19:00", "titulares": ["Marina Mattarolo", "Natanael Soberón", "Juan Gallardo"], "suplente": "Federico Centurión", "integrantes": ["Florencia Francos", "Micaela Fariña Polichiso", "Agustina Fontana", "Carmen Ivonne Polichiso"], "sin_tribunal": false}, {"grupo": "26", "dia": "Lunes", "fecha": "24/08", "turno": "19:00–20:00", "titulares": ["Marina Mattarolo", "Juan Gallardo", "Gustavo Echevarria"], "suplente": "Cristian Duarte", "integrantes": ["Andrzejak, Sebastián Alejandro", "Bastit, Ricardo Mario", "Feliciotti, Carolina", "Feliciotti, Paula", "Durigutti, Lara"], "sin_tribunal": false}]}, {"dia": "Martes", "fecha": "25/08", "slots": [{"grupo": "71", "dia": "Martes", "fecha": "25/08", "turno": "08:00–09:00", "titulares": ["Juan Emilio Ruiz Diaz", "Cristian Duarte", "Dario Niro Blanco"], "suplente": "Marina Mattarolo", "integrantes": ["Antonini Modet, Lucila", "Arias, María Emilia", "Gallardo Garcia Flood, Tomas Eduardo", "Silva, Barbara", "Piparuolo, Martin"], "sin_tribunal": false}, {"grupo": "70", "dia": "Martes", "fecha": "25/08", "turno": "09:00–10:00", "titulares": ["Cristian Duarte", "Dario Niro Blanco", "Pablo Gustavo Escaf"], "suplente": "", "integrantes": ["MAMANI, GIANELLA DENISSE", "MASCHIO MACIEL, FATIMA CAROLINA", "SKOVGAARD, BARBARA", "MAIGUA, PABLO ANTONIO"], "sin_tribunal": false}, {"grupo": "23", "dia": "Martes", "fecha": "25/08", "turno": "10:00–11:00", "titulares": ["Cristian Duarte", "Dario Niro Blanco", "Pablo Gustavo Escaf"], "suplente": "", "integrantes": ["Salbatierra Braian", "Scarpetta Sara Sofia", "Palmieri Leandro", "Cebrian Mateo", "Valls Theo"], "sin_tribunal": false}, {"grupo": "73", "dia": "Martes", "fecha": "25/08", "turno": "11:00–12:00", "titulares": ["Cristian Duarte", "Dario Niro Blanco", "Pablo Gustavo Escaf"], "suplente": "", "integrantes": ["Abanto camila", "Lo iacona giorgina", "Lencina melisa", "Citrina Ana", "Leicker Germán"], "sin_tribunal": false}, {"grupo": "15", "dia": "Martes", "fecha": "25/08", "turno": "14:00–15:00", "titulares": ["Natanael Soberón", "Pablo Pagella", "Federico Centurión"], "suplente": "Cristian Duarte", "integrantes": ["Lopez Javier Agustin", "Lopez Mesoraca Moira", "Trezza Ludmila", "Vera Samirah", "Zurita Maxima"], "sin_tribunal": false}, {"grupo": "56", "dia": "Martes", "fecha": "25/08", "turno": "15:00–16:00", "titulares": ["Natanael Soberón", "Pablo Pagella", "Cristian Duarte"], "suplente": "", "integrantes": ["Peña Carrizo María Soledad"], "sin_tribunal": false}, {"grupo": "60", "dia": "Martes", "fecha": "25/08", "turno": "16:00–17:00", "titulares": ["Natanael Soberón", "Pablo Pagella", "Cristian Duarte"], "suplente": "", "integrantes": ["Clavijo, Valentina", "Chiacchiara, Lucía", "Gassmann, Barbara Alejandra", "Fontana, Fiorella", "Sprovieri, Vanesa"], "sin_tribunal": false}, {"grupo": "10", "dia": "Martes", "fecha": "25/08", "turno": "17:00–18:00", "titulares": ["Natanael Soberón", "Gustavo Echevarria"], "suplente": "", "integrantes": ["DEL FEDERICO, CAMILA", "GONZALEZ, JUAN MANUEL", "GODOY, YAMIR", "MAGGIO BENITEZ, MAYRA", "SOSA, NARELLA"], "sin_tribunal": false}, {"grupo": "55", "dia": "Martes", "fecha": "25/08", "turno": "18:00–19:00", "titulares": ["Marina Mattarolo", "Gustavo Echevarria", "Cristian Duarte"], "suplente": "", "integrantes": ["Garcia, Juan Manuel", "Galuszka, Melina Oriana", "Gimenez, Fernanda", "Jimenez, Cintia", "Rodriguez Dellarocca, Liz"], "sin_tribunal": false}, {"grupo": "49", "dia": "Martes", "fecha": "25/08", "turno": "19:00–20:00", "titulares": ["Cristian Duarte"], "suplente": "", "integrantes": ["Gonzalez maria susana", "Gonzalez maría sol", "Rojas Tomás Diego", "Romero Siritto Yesica Romina"], "sin_tribunal": false}]}, {"dia": "Miércoles", "fecha": "26/08", "slots": [{"grupo": "21", "dia": "Miércoles", "fecha": "26/08", "turno": "08:00–09:00", "titulares": ["Cristian Duarte", "Dario Niro Blanco"], "suplente": "Pablo Gustavo Escaf", "integrantes": ["Ibarra, Maria Sol", "Iglesias, Camila Nair", "Kier Fucito, Paula", "Ojea Sipowicz, María Carmela", "Ortiz, Luciana Mariel"], "sin_tribunal": false}, {"grupo": "13", "dia": "Miércoles", "fecha": "26/08", "turno": "09:00–10:00", "titulares": ["Cristian Duarte", "Dario Niro Blanco"], "suplente": "Pablo Gustavo Escaf", "integrantes": ["Ayelen Toloza", "Penélope Melina Batsilas"], "sin_tribunal": false}, {"grupo": "8", "dia": "Miércoles", "fecha": "26/08", "turno": "10:00–11:00", "titulares": ["Cristian Duarte", "Dario Niro Blanco"], "suplente": "Pablo Gustavo Escaf", "integrantes": ["Sofia Legorburu", "Adriana Linfozzi", "Noelia Locatelli", "María Marta Fernández"], "sin_tribunal": false}, {"grupo": "51", "dia": "Miércoles", "fecha": "26/08", "turno": "11:00–12:00", "titulares": ["Cristian Duarte", "Dario Niro Blanco"], "suplente": "Pablo Gustavo Escaf", "integrantes": ["Livia Jorgelina Acebo", "Anali Díaz Resplandor", "Katherine Yepez Echegaray", "Ana Laura Fernández Morales"], "sin_tribunal": false}, {"grupo": "44", "dia": "Miércoles", "fecha": "26/08", "turno": "14:00–15:00", "titulares": ["Natanael Soberón", "Pablo Pagella", "Federico Centurión"], "suplente": "Cristian Duarte", "integrantes": ["Giungi, Erika", "Gomez, Belen", "Tapia, Stefania", "Olivera, Yamila", "Romero, Geronimo"], "sin_tribunal": false}, {"grupo": "72", "dia": "Miércoles", "fecha": "26/08", "turno": "15:00–16:00", "titulares": ["Natanael Soberón", "Pablo Palmieri", "Juan Gallardo"], "suplente": "Pablo Pagella", "integrantes": ["del Rio, Ailén", "Formia, Gonzalo Damián", "Regalado, Lucía", "Albor, Marina Gabriela", "Vázquez Totino, María Elena"], "sin_tribunal": false}, {"grupo": "41", "dia": "Miércoles", "fecha": "26/08", "turno": "16:00–17:00", "titulares": ["Natanael Soberón", "Pablo Palmieri", "Juan Gallardo"], "suplente": "Pablo Pagella", "integrantes": ["Padilla, victoria", "Ares, Martina", "Olarte Moyano, Luz María", "Zaragoza Dietrich, Noelia"], "sin_tribunal": false}, {"grupo": "25", "dia": "Miércoles", "fecha": "26/08", "turno": "17:00–18:00", "titulares": ["Natanael Soberón", "Gustavo Echevarria", "Pablo Palmieri"], "suplente": "Pablo Pagella", "integrantes": ["Julia ayelen", "Cudina Valentina", "borgobello josefina"], "sin_tribunal": false}, {"grupo": "79", "dia": "Miércoles", "fecha": "26/08", "turno": "18:00–19:00", "titulares": ["Gustavo Echevarria", "Juan Gallardo", "Cristian Duarte"], "suplente": "", "integrantes": ["Burelli Giuliana", "Contrucci Vanesa Del Rosario", "Dil Fabricio", "Freniche Julia", "Peduto Agostina Sol"], "sin_tribunal": false}, {"grupo": "32", "dia": "Miércoles", "fecha": "26/08", "turno": "19:00–20:00", "titulares": ["Gustavo Echevarria", "Juan Gallardo"], "suplente": "Cristian Duarte", "integrantes": ["Johanna morgani", "leonel fuentes", "Miguez Natalia", "enrique moguilner", "melisa molina"], "sin_tribunal": false}]}, {"dia": "Jueves", "fecha": "27/08", "slots": [{"grupo": "2", "dia": "Jueves", "fecha": "27/08", "turno": "08:00–09:00", "titulares": ["Cristian Duarte", "Dario Niro Blanco", "Pablo Gustavo Escaf"], "suplente": "", "integrantes": ["MARCANO GUZMÁN, GÉNESIS", "SEPULVEDA RODRIGUEZ. TANIA", "ESTEVES DE SOUSA, LUCILA", "DIAZ, MERCEDES ITATI", "MALDONADO, FLORENCIA VICTORIA"], "sin_tribunal": false}, {"grupo": "18", "dia": "Jueves", "fecha": "27/08", "turno": "09:00–10:00", "titulares": ["Cristian Duarte", "Dario Niro Blanco", "Pablo Gustavo Escaf"], "suplente": "", "integrantes": ["Anahí Ibarra", "Lucía Innocente", "Iván Klimann", "Rocío Pérez", "Yasmin Gregorat"], "sin_tribunal": false}, {"grupo": "3", "dia": "Jueves", "fecha": "27/08", "turno": "10:00–11:00", "titulares": ["Cristian Duarte", "Dario Niro Blanco"], "suplente": "Pablo Gustavo Escaf", "integrantes": ["Florencia Nicole González", "Melina Daversa", "Martina Ailen San Pedro", "Franco Sebastián Rossi"], "sin_tribunal": false}, {"grupo": "78", "dia": "Jueves", "fecha": "27/08", "turno": "11:00–12:00", "titulares": ["Cristian Duarte", "Dario Niro Blanco"], "suplente": "Pablo Gustavo Escaf", "integrantes": ["GARCÍA, ARIANA", "SCHONFELD, FEDERICO", "SIMIELE, FLORENCIA SOFIA", "SILVERO, JOEL"], "sin_tribunal": false}, {"grupo": "20", "dia": "Jueves", "fecha": "27/08", "turno": "14:00–15:00", "titulares": ["Juan Emilio Ruiz Diaz", "Natanael Soberón", "Pablo Pagella"], "suplente": "Federico Centurión", "integrantes": ["Diaz, Jonathan", "Labandeira, Alicia", "Lachermeier, Brisa", "Ratigan Bonatti, María Antonella", "Galán, Sofía Agustina"], "sin_tribunal": false}, {"grupo": "67", "dia": "Jueves", "fecha": "27/08", "turno": "15:00–16:00", "titulares": ["Juan Emilio Ruiz Diaz", "Natanael Soberón", "Pablo Pagella"], "suplente": "Federico Centurión", "integrantes": ["BERBEL NATALIA", "CACERE ESQUIVEL, ABRIL", "GARCIA BUXTON, ALMA VIOLETA", "GIZZARELLI, VALERIA ALEJANDRA", "GOMEZ, MARIA VICTORIA"], "sin_tribunal": false}, {"grupo": "24", "dia": "Jueves", "fecha": "27/08", "turno": "16:00–17:00", "titulares": ["Juan Emilio Ruiz Diaz", "Natanael Soberón", "Pablo Palmieri"], "suplente": "Pablo Pagella", "integrantes": ["Julieta Palacios", "Andrea Pedersen", "Ailén Melina Mustafa", "Andrés Eduardo Pérez Nieto", "Verónica Shisel Zamora"], "sin_tribunal": false}, {"grupo": "14", "dia": "Jueves", "fecha": "27/08", "turno": "17:00–18:00", "titulares": ["Natanael Soberón", "Pablo Palmieri", "Juan Gallardo"], "suplente": "Pablo Pagella", "integrantes": ["AUDINO, Eliana", "BENEDETTI, Gabriela", "CARRIZO, Paula", "DOMINGUEZ A, Ingrid", "PLENAZIO, Mariana"], "sin_tribunal": false}, {"grupo": "36", "dia": "Jueves", "fecha": "27/08", "turno": "18:00–19:00", "titulares": ["Pablo Pagella", "Federico Centurión"], "suplente": "Cristian Duarte", "integrantes": ["Castro, Camila Maribel", "Castro Narvaiz, Facundo", "Chaparro Seoane, Damián", "Chiarillo, Florencia", "Wasinger, Leandro"], "sin_tribunal": false}, {"grupo": "48", "dia": "Jueves", "fecha": "27/08", "turno": "19:00–20:00", "titulares": ["Pablo Palmieri", "Pablo Pagella"], "suplente": "Pablo Gustavo Escaf", "integrantes": ["Camila Palermo", "Olivia Flores Presedo", "Francisco Andrés Machicado", "Milagros Martinez", "Leticia Belén Larrea Mérida"], "sin_tribunal": false}]}, {"dia": "Viernes", "fecha": "28/08", "slots": [{"grupo": "39", "dia": "Viernes", "fecha": "28/08", "turno": "08:00–09:00", "titulares": ["Cristian Duarte", "Dario Niro Blanco", "Marina Mattarolo"], "suplente": "", "integrantes": ["Ayelen Broggi", "Jessica Bulldain", "Vanesa Ayelen Marino", "Cinthia Beatriz Toro", "Romina Natalia Torres"], "sin_tribunal": false}, {"grupo": "47", "dia": "Viernes", "fecha": "28/08", "turno": "09:00–10:00", "titulares": ["Cristian Duarte", "Dario Niro Blanco", "Mariela Gallotti"], "suplente": "Marina Mattarolo", "integrantes": ["Imai, Leandro", "Hoyos, Julieta", "Segovia, Wanda"], "sin_tribunal": false}, {"grupo": "64", "dia": "Viernes", "fecha": "28/08", "turno": "10:00–11:00", "titulares": ["Cristian Duarte", "Dario Niro Blanco", "Mariela Gallotti"], "suplente": "", "integrantes": ["Dafne abril lagos", "Camila ailin sanchez vilchez", "Daniela Salas Tabares"], "sin_tribunal": false}, {"grupo": "9", "dia": "Viernes", "fecha": "28/08", "turno": "11:00–12:00", "titulares": ["Cristian Duarte", "Dario Niro Blanco"], "suplente": "Mariela Gallotti", "integrantes": ["Lara Plok", "Ana Paula Gimenéz", "Camila Priore", "Maria Victoria Pordomingo", "Yamila Taliano"], "sin_tribunal": false}, {"grupo": "63", "dia": "Viernes", "fecha": "28/08", "turno": "14:00–15:00", "titulares": ["Pablo Pagella", "Cristian Duarte"], "suplente": "Dario Niro Blanco", "integrantes": ["Mena, Lucia", "Alaya, Camila Valentina", "Ortiz, Maria Luciana", "Florian, Marcos Ignacio"], "sin_tribunal": false}, {"grupo": "30", "dia": "Viernes", "fecha": "28/08", "turno": "15:00–16:00", "titulares": ["Mariela Gallotti", "Pablo Pagella", "Juan Gallardo"], "suplente": "Dario Niro Blanco", "integrantes": ["Calabrese Johanna", "Carrera Martina", "Silva Karim", "Vieytes Belén", "Waller Celeste"], "sin_tribunal": false}, {"grupo": "13 bis", "dia": "Viernes", "fecha": "28/08", "turno": "16:00–17:00", "titulares": ["Mariela Gallotti", "Pablo Pagella", "Juan Gallardo"], "suplente": "Federico Centurión", "integrantes": ["Franco Depetris", "Claudio Daniel Pascua", "Ignacio Pollicelli"], "sin_tribunal": false}, {"grupo": "69", "dia": "Viernes", "fecha": "28/08", "turno": "17:00–18:00", "titulares": ["Marina Mattarolo", "Pablo Palmieri", "Juan Gallardo"], "suplente": "Pablo Pagella", "integrantes": ["Campos Carla Virginia", "Gariboglio Lilian Mariel", "Garnica Ivan Franco", "Pianco Fernanda", "Velazquez Nicolás"], "sin_tribunal": false}, {"grupo": "62 bis", "dia": "Viernes", "fecha": "28/08", "turno": "18:00–19:00", "titulares": ["Marina Mattarolo", "Pablo Palmieri", "Juan Gallardo"], "suplente": "Federico Centurión", "integrantes": ["Retamar, Martín", "Campos, Delfina"], "sin_tribunal": false}, {"grupo": "76", "dia": "Viernes", "fecha": "28/08", "turno": "19:00–20:00", "titulares": ["Marina Mattarolo", "Federico Centurión"], "suplente": "Cristian Duarte", "integrantes": ["Juan José Juárez", "Andrea Insfrán", "Daniel Iuzzolino", "Aldo Juárez"], "sin_tribunal": false}]}], "total": 76, "con_inscripcion": 76, "sin_tribunal": 1};
+const MINE = "marina mattarolo";
+
+const norm = s => (s||"").toLowerCase()
+  .normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+
+const list = document.getElementById('list');
+const empty = document.getElementById('empty');
+const qEl = document.getElementById('q');
+const clearEl = document.getElementById('clear');
+const chipsEl = document.getElementById('chips');
+
+let dayFilter = null;      // fecha string or null
+let highlightMine = true;  // resaltar turnos de Marina
+
+// ---- subtitle
+const primera = DATA.days[0], ultima = DATA.days[DATA.days.length-1];
+document.getElementById('sub').innerHTML =
+  `<b>${DATA.total}</b> defensas · ${primera.fecha} al ${ultima.fecha}`;
+document.getElementById('foot').textContent =
+  `Cruce de tribunales e inscripciones por número de grupo · ${DATA.total} turnos`;
+
+// ---- day chips
+function buildChips(){
+  chipsEl.innerHTML = '';
+  const all = document.createElement('button');
+  all.className = 'chip' + (dayFilter===null?' on':'');
+  all.innerHTML = 'Todos <span class="num">'+DATA.total+'</span>';
+  all.onclick = ()=>{ dayFilter=null; render(); };
+  chipsEl.appendChild(all);
+  DATA.days.forEach(d=>{
+    const c = document.createElement('button');
+    c.className = 'chip' + (dayFilter===d.fecha?' on':'');
+    c.innerHTML = `${d.dia} <span class="num">${d.fecha}</span>`;
+    c.onclick = ()=>{ dayFilter=(dayFilter===d.fecha?null:d.fecha); render(); };
+    chipsEl.appendChild(c);
+  });
+  const sp = document.createElement('div'); sp.className='spacer'; chipsEl.appendChild(sp);
+  const lbl = document.createElement('label'); lbl.className='toggle';
+  lbl.innerHTML = `<input type="checkbox" ${highlightMine?'checked':''}> Resaltar mis turnos`;
+  lbl.querySelector('input').onchange = e=>{ highlightMine=e.target.checked; render(); };
+  chipsEl.appendChild(lbl);
+}
+
+function hl(text, q){
+  if(!q) return escapeHtml(text);
+  const nt = norm(text), nq = norm(q);
+  let out='', i=0, idx;
+  while((idx = nt.indexOf(nq, i)) !== -1){
+    out += escapeHtml(text.slice(i, idx));
+    out += '<mark>'+escapeHtml(text.slice(idx, idx+q.length))+'</mark>';
+    i = idx + q.length;
+  }
+  out += escapeHtml(text.slice(i));
+  return out;
+}
+function escapeHtml(s){return (s||"").replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+function slotMatches(s, nq){
+  if(!nq) return true;
+  if(norm(s.grupo).includes(nq)) return true;
+  if(s.titulares.some(t=>norm(t).includes(nq))) return true;
+  if(norm(s.suplente).includes(nq)) return true;
+  if(s.integrantes.some(p=>norm(p).includes(nq))) return true;
+  return false;
+}
+
+function render(){
+  const q = qEl.value.trim();
+  const nq = norm(q);
+  clearEl.style.display = q ? 'block':'none';
+  buildChips();
+  list.innerHTML = '';
+  let shown = 0;
+
+  DATA.days.forEach(day=>{
+    if(dayFilter && day.fecha!==dayFilter) return;
+    const slots = day.slots.filter(s=>slotMatches(s, nq));
+    if(!slots.length) return;
+
+    const sec = document.createElement('section');
+    sec.className = 'day';
+    sec.innerHTML = `<div class="day-head">
+        <span class="day-name">${day.dia}</span>
+        <span class="day-date num">${day.fecha}</span>
+        <span class="day-count num">${slots.length} defensa${slots.length>1?'s':''}</span>
+      </div>`;
+    const cont = document.createElement('div');
+    cont.className = 'slots';
+
+    slots.forEach(s=>{
+      shown++;
+      const [ini, fin] = s.turno.split('\u2013');
+      const mine = highlightMine && (
+        s.titulares.some(t=>norm(t).includes(MINE)) || norm(s.suplente).includes(MINE));
+
+      const trib = s.sin_tribunal
+        ? `<span class="badge warn">Sin tribunal asignado</span>`
+        : `<div class="people">${s.titulares.map(t=>`<span class="person">${hl(t,q)}</span>`).join('')}</div>`;
+
+      const sup = s.suplente
+        ? `<div class="row"><div class="k">Suplente</div><div class="sup"><b>${hl(s.suplente,q)}</b></div></div>` : '';
+
+      const el = document.createElement('div');
+      el.className = 'slot';
+      el.innerHTML = `
+        <div class="time num">${ini}<small>${fin}</small></div>
+        <div class="dot"></div>
+        <div class="card${mine?' mine':''}">
+          <div class="card-head">
+            <span class="grupo">Grupo <span class="num"></span></span>
+            <span class="badge count num">${s.integrantes.length} integrante${s.integrantes.length!==1?'s':''}</span>
+          </div>
+          <div class="row">
+            <div class="k">Tribunal</div>
+            <div>${trib}</div>
+          </div>
+          ${sup}
+          <div class="row">
+            <div class="k">Integrantes</div>
+            <div class="people">${s.integrantes.map(p=>`<span class="person">${hl(p,q)}</span>`).join('') || '<span class="sup">Sin inscripciones</span>'}</div>
+          </div>
+        </div>`;
+      // set grupo (with highlight) safely
+      el.querySelector('.grupo .num').innerHTML = hl(s.grupo, q);
+      cont.appendChild(el);
+    });
+
+    sec.appendChild(cont);
+    list.appendChild(sec);
+  });
+
+  empty.style.display = shown ? 'none':'block';
+}
+
+qEl.addEventListener('input', render);
+clearEl.addEventListener('click', ()=>{ qEl.value=''; qEl.focus(); render(); });
+render();
+</script>
+</body>
+</html>
